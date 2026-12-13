@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef3fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b0d14" media="(prefers-color-scheme: dark)" />
+  <title>Instalatér Tatínek NTS — Stav služby</title>
+  <style>
+    :root {
+      /* iOS 27 Liquid Glass — Light Mode */
+      --bg-base: #eef2f9;
+      --mesh-1: rgba(90, 170, 255, 0.34);
+      --mesh-2: rgba(154, 130, 255, 0.24);
+      --mesh-3: rgba(96, 224, 210, 0.22);
+      --mesh-error: rgba(255, 69, 58, 0.24);
+
+      --glass-bg: rgba(255, 255, 255, 0.66);
+      --glass-bg-strong: rgba(255, 255, 255, 0.78);
+      --glass-bg-subtle: rgba(255, 255, 255, 0.46);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-edge: rgba(15, 23, 42, 0.06);
+      --glass-shadow:
+        0 20px 50px -18px rgba(15, 28, 56, 0.16),
+        0 4px 14px -4px rgba(15, 28, 56, 0.06),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.92),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+
+      --text-primary: #111318;
+      --text-secondary: rgba(17, 19, 24, 0.68);
+      --text-tertiary: rgba(17, 19, 24, 0.44);
+      --divider: rgba(17, 19, 24, 0.08);
+
+      --ios-blue: #007aff;
+      --ios-blue-glow: rgba(0, 122, 255, 0.32);
+      --ios-green: #34c759;
+      --ios-green-soft: rgba(52, 199, 89, 0.14);
+      --ios-red: #ff3b30;
+      --ios-red-soft: rgba(255, 59, 48, 0.12);
+      --ios-red-border: rgba(255, 59, 48, 0.28);
+      --ios-amber: #ff9f0a;
+      --ios-amber-soft: rgba(255, 159, 10, 0.14);
+
+      --pill-bg: rgba(17, 19, 24, 0.84);
+      --pill-text: #ffffff;
+      --pill-border: rgba(255, 255, 255, 0.16);
+
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        /* iOS 27 Liquid Glass — Dark Mode */
+        --bg-base: #090b12;
+        --mesh-1: rgba(30, 115, 255, 0.26);
+        --mesh-2: rgba(120, 82, 255, 0.22);
+        --mesh-3: rgba(34, 196, 184, 0.16);
+        --mesh-error: rgba(255, 69, 58, 0.25);
+
+        --glass-bg: rgba(28, 30, 40, 0.62);
+        --glass-bg-strong: rgba(36, 39, 52, 0.74);
+        --glass-bg-subtle: rgba(255, 255, 255, 0.05);
+        --glass-border: rgba(255, 255, 255, 0.16);
+        --glass-edge: rgba(255, 255, 255, 0.08);
+        --glass-shadow:
+          0 24px 60px -18px rgba(0, 0, 0, 0.65),
+          0 4px 16px -4px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 0 rgba(255, 255, 255, 0.2),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+        --text-primary: #f5f7fa;
+        --text-secondary: rgba(245, 247, 250, 0.72);
+        --text-tertiary: rgba(245, 247, 250, 0.44);
+        --divider: rgba(255, 255, 255, 0.09);
+
+        --ios-blue: #0a84ff;
+        --ios-blue-glow: rgba(10, 132, 255, 0.4);
+        --ios-green: #30d158;
+        --ios-green-soft: rgba(48, 209, 88, 0.16);
+        --ios-red: #ff453a;
+        --ios-red-soft: rgba(255, 69, 58, 0.14);
+        --ios-red-border: rgba(255, 69, 58, 0.34);
+        --ios-amber: #ffd60a;
+        --ios-amber-soft: rgba(255, 214, 10, 0.14);
+
+        --pill-bg: rgba(18, 20, 28, 0.88);
+        --pill-text: #f5f7fa;
+        --pill-border: rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      line-height: 1.5;
+      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        max(14px, env(safe-area-inset-right))
+        max(32px, env(safe-area-inset-bottom))
+        max(14px, env(safe-area-inset-left));
+      position: relative;
+    }
+
+    /* Ambient iOS 27 Fluid Mesh Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(72px);
+      opacity: 0.9;
+      transition: background 1.2s var(--spring), transform 1.2s var(--spring);
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: min(76vw, 480px);
+      height: min(76vw, 480px);
+      top: -14%;
+      left: -12%;
+      background: radial-gradient(circle, var(--mesh-1) 0%, transparent 70%);
+      animation: floatOrb1 16s ease-in-out infinite alternate;
+    }
+
+    .orb-2 {
+      width: min(82vw, 520px);
+      height: min(82vw, 520px);
+      top: 22%;
+      right: -18%;
+      background: radial-gradient(circle, var(--mesh-2) 0%, transparent 70%);
+      animation: floatOrb2 20s ease-in-out infinite alternate;
+    }
+
+    .orb-3 {
+      width: min(72vw, 460px);
+      height: min(72vw, 460px);
+      bottom: -16%;
+      left: 12%;
+      background: radial-gradient(circle, var(--mesh-3) 0%, transparent 70%);
+      animation: floatOrb3 18s ease-in-out infinite alternate;
+    }
+
+    body.state-error .orb-1 {
+      background: radial-gradient(circle, var(--mesh-error) 0%, transparent 70%);
+    }
+
+    @keyframes floatOrb1 {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(36px, 28px) scale(1.08); }
+    }
+
+    @keyframes floatOrb2 {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(-34px, 30px) scale(1.06); }
+    }
+
+    @keyframes floatOrb3 {
+      from { transform: translate(0, 0) scale(1); }
+      to   { transform: translate(26px, -32px) scale(1.1); }
+    }
+
+    /* Layout Container */
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding-bottom: 0;
+      animation: pageReveal 0.7s var(--spring) both;
+    }
+
+    /* Temporary bottom room so even the last steps can sit centered */
+    .shell.has-scroll-room {
+      padding-bottom: 52vh;
+      padding-bottom: 52dvh;
+    }
+
+    .shell.is-collapsing-room {
+      padding-bottom: 0;
+      transition: padding-bottom 0.65s var(--spring);
+    }
+
+    @keyframes pageReveal {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Dynamic Island Style Live Pill */
+    .status-pill-wrap {
+      display: flex;
+      justify-content: center;
+      position: sticky;
+      top: max(10px, env(safe-area-inset-top));
+      z-index: 20;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--pill-text);
+      border: 1px solid var(--pill-border);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      box-shadow: 0 10px 28px -8px rgba(0, 0, 0, 0.34);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      transition: transform 0.35s var(--spring), padding 0.35s var(--spring);
+      max-width: 100%;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--ios-amber);
+      box-shadow: 0 0 10px var(--ios-amber);
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .status-pill[data-mode="loading"] .pill-dot {
+      background: var(--ios-blue);
+      box-shadow: 0 0 12px var(--ios-blue);
+      animation: pulseDot 1.1s ease-in-out infinite;
+    }
+
+    .status-pill[data-mode="error"] .pill-dot {
+      background: var(--ios-red);
+      box-shadow: 0 0 12px var(--ios-red);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50%      { transform: scale(1.38); opacity: 0.65; }
+    }
+
+    .pill-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Liquid Glass Card Base */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(30px) saturate(185%);
+      -webkit-backdrop-filter: blur(30px) saturate(185%);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--glass-shadow);
+      border: 1px solid var(--glass-edge);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Specular glass sheen on top edge */
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.32) 0%,
+        rgba(255, 255, 255, 0.04) 36%,
+        transparent 60%
+      );
+      pointer-events: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .glass-card::before {
+        background: linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.11) 0%,
+          rgba(255, 255, 255, 0.02) 34%,
+          transparent 60%
+        );
+      }
+    }
+
+    /* Hero Card */
+    .hero-card {
+      padding: 26px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+    }
+
+    .app-glyph {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(255, 159, 10, 0.22), rgba(255, 59, 48, 0.16));
+      border: 1px solid rgba(255, 159, 10, 0.34);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -6px rgba(255, 149, 0, 0.25);
+      color: var(--ios-amber);
+      transition: all 0.45s var(--spring);
+    }
+
+    body.state-loading .app-glyph {
+      background: linear-gradient(145deg, rgba(0, 122, 255, 0.22), rgba(90, 200, 250, 0.16));
+      border-color: rgba(0, 122, 255, 0.34);
+      color: var(--ios-blue);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -6px rgba(0, 122, 255, 0.25);
+    }
+
+    body.state-error .app-glyph {
+      background: linear-gradient(145deg, rgba(255, 59, 48, 0.22), rgba(255, 45, 85, 0.16));
+      border-color: rgba(255, 59, 48, 0.36);
+      color: var(--ios-red);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 18px -6px rgba(255, 59, 48, 0.28);
+    }
+
+    .hero-heading {
+      margin: 0;
+      font-size: clamp(1.32rem, 4.8vw, 1.62rem);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      line-height: 1.2;
+      color: var(--text-primary);
+    }
+
+    .service-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--divider);
+    }
+
+    .hero-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--divider) 12%, var(--divider) 88%, transparent);
+    }
+
+    .hero-description-box {
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      padding: 16px 17px;
+      font-size: 0.9375rem;
+      line-height: 1.56;
+      color: var(--text-secondary);
+      letter-spacing: -0.008em;
+    }
+
+    .hero-description-box p {
+      margin: 0;
+    }
+
+    /* Action Area */
+    .action-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 2px;
+    }
+
+    .action-hint {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .action-hint-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ios-blue);
+      flex-shrink: 0;
+    }
+
+    .ios-btn {
+      position: relative;
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 22px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.012em;
+      color: #ffffff;
+      background: linear-gradient(180deg, #2994ff 0%, var(--ios-blue) 100%);
+      box-shadow:
+        0 10px 26px -8px var(--ios-blue-glow),
+        0 2px 6px -1px rgba(0, 0, 0, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.24s var(--spring), box-shadow 0.24s var(--spring), opacity 0.24s ease, filter 0.24s ease;
+      overflow: hidden;
+    }
+
+    .ios-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 55%);
+      pointer-events: none;
+    }
+
+    .ios-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow:
+        0 14px 30px -8px var(--ios-blue-glow),
+        0 4px 10px -2px rgba(0, 0, 0, 0.14),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      filter: brightness(1.03);
+    }
+
+    .ios-btn:active:not(:disabled) {
+      transform: scale(0.975);
+      filter: brightness(0.96);
+    }
+
+    .ios-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.72;
+      box-shadow: 0 6px 16px -8px var(--ios-blue-glow);
+    }
+
+    .btn-icon {
+      width: 19px;
+      height: 19px;
+      flex-shrink: 0;
+      transition: transform 0.4s var(--spring);
+    }
+
+    .ios-btn.is-loading .btn-icon {
+      animation: spin360 0.9s linear infinite;
+    }
+
+    /* Dynamic Process Section */
+    .process-card {
+      display: none;
+      padding: 20px 18px 18px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .process-card.is-visible {
+      display: flex;
+      animation: cardSlideIn 0.55s var(--spring) both;
+    }
+
+    @keyframes cardSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .slow-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 15px;
+      border-radius: var(--radius-md);
+      background: rgba(0, 122, 255, 0.1);
+      border: 1px solid rgba(0, 122, 255, 0.22);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: -0.008em;
+    }
+
+    .slow-notice-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--ios-blue);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Subtle iOS Progress Track */
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+      padding: 0 2px;
+    }
+
+    .progress-track {
+      height: 5px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--divider);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #5ac8fa, var(--ios-blue));
+      transition: width 0.55s var(--spring), background 0.4s ease;
+    }
+
+    .progress-fill.is-error {
+      background: linear-gradient(90deg, #ff9f0a, var(--ios-red));
+    }
+
+    /* Grouped Inset Status List */
+    .steps-list {
+      list-style: none;
+      margin: 0;
+      padding: 4px 0;
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--divider);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px 15px;
+      position: relative;
+      transition: background-color 0.32s ease, opacity 0.32s ease;
+    }
+
+    .step-item + .step-item::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 54px;
+      right: 15px;
+      height: 1px;
+      background: var(--divider);
+    }
+
+    .step-item[data-state="pending"] {
+      opacity: 0.52;
+    }
+
+    .step-item[data-state="active"] {
+      opacity: 1;
+      background: rgba(0, 122, 255, 0.08);
+    }
+
+    .step-item[data-state="done"] {
+      opacity: 1;
+    }
+
+    .step-item[data-state="error"] {
+      opacity: 1;
+      background: var(--ios-red-soft);
+      animation: subtleShake 0.45s var(--spring);
+    }
+
+    @keyframes subtleShake {
+      0%, 100% { transform: translateX(0); }
+      20%      { transform: translateX(-4px); }
+      45%      { transform: translateX(4px); }
+      70%      { transform: translateX(-2px); }
+    }
+
+    /* Dynamic Indicator Circle */
+    .step-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      border: 2px solid var(--divider);
+      transition: transform 0.38s var(--spring-bounce), background-color 0.32s ease, border-color 0.32s ease, box-shadow 0.32s ease;
+    }
+
+    /* Active Spinning Ring */
+    .step-item[data-state="active"] .step-circle {
+      border-color: rgba(0, 122, 255, 0.22);
+      box-shadow: 0 0 0 4px rgba(0, 122, 255, 0.1);
+    }
+
+    .step-spinner {
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      border: 2.5px solid transparent;
+      border-top-color: var(--ios-blue);
+      border-right-color: var(--ios-blue);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .step-item[data-state="active"] .step-spinner {
+      opacity: 1;
+      animation: spin360 0.75s cubic-bezier(0.55, 0.2, 0.45, 0.8) infinite;
+    }
+
+    /* Success Green Checkmark */
+    .step-item[data-state="done"] .step-circle {
+      background: var(--ios-green);
+      border-color: var(--ios-green);
+      box-shadow: 0 4px 12px -2px rgba(52, 199, 89, 0.45);
+      animation: popCircle 0.42s var(--spring-bounce);
+    }
+
+    /* Error Red Cross */
+    .step-item[data-state="error"] .step-circle {
+      background: var(--ios-red);
+      border-color: var(--ios-red);
+      box-shadow: 0 4px 14px -2px rgba(255, 59, 48, 0.5);
+      animation: popCircle 0.42s var(--spring-bounce);
+    }
+
+    @keyframes popCircle {
+      0%   { transform: scale(0.72) rotate(-35deg); }
+      65%  { transform: scale(1.12) rotate(4deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes spin360 {
+      to { transform: rotate(360deg); }
+    }
+
+    .step-svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .icon-check,
+    .icon-cross {
+      display: none;
+    }
+
+    .step-item[data-state="done"] .icon-check {
+      display: block;
+    }
+
+    .step-item[data-state="error"] .icon-cross {
+      display: block;
+    }
+
+    .icon-check path {
+      stroke: #ffffff;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 24;
+      stroke-dashoffset: 24;
+      animation: drawStroke 0.32s var(--spring) 0.08s forwards;
+    }
+
+    .icon-cross path {
+      stroke: #ffffff;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      fill: none;
+      stroke-dasharray: 20;
+      stroke-dashoffset: 20;
+      animation: drawStroke 0.28s var(--spring) 0.08s forwards;
+    }
+
+    @keyframes drawStroke {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .step-label {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.92rem;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      transition: color 0.25s ease;
+      word-break: break-word;
+    }
+
+    .step-item[data-state="active"] .step-label {
+      font-weight: 600;
+      color: var(--ios-blue);
+    }
+
+    .step-item[data-state="error"] .step-label {
+      font-weight: 600;
+      color: var(--ios-red);
+    }
+
+    .step-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      color: var(--text-tertiary);
+      background: transparent;
+      transition: all 0.25s ease;
+    }
+
+    .step-item[data-state="active"] .step-badge {
+      color: var(--ios-blue);
+      background: rgba(0, 122, 255, 0.12);
+    }
+
+    .step-item[data-state="done"] .step-badge {
+      color: var(--ios-green);
+      background: var(--ios-green-soft);
+    }
+
+    .step-item[data-state="error"] .step-badge {
+      color: var(--ios-red);
+      background: rgba(255, 59, 48, 0.16);
+    }
+
+    /* Final Messages Container */
+    .final-messages {
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .final-messages.is-visible {
+      display: flex;
+    }
+
+    /* Rejection Alert Card */
+    .result-card {
+      display: none;
+      padding: 20px;
+      border-radius: var(--radius-xl);
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--ios-red-border);
+      box-shadow:
+        0 20px 44px -18px rgba(255, 59, 48, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .result-card.is-visible {
+      display: block;
+      animation: cardSlideIn 0.55s var(--spring) both;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      color: var(--ios-red);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .result-icon-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--ios-red-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .result-message {
+      margin: 0;
+      font-size: 0.915rem;
+      line-height: 1.6;
+      color: var(--text-primary);
+      letter-spacing: -0.008em;
+      word-break: break-word;
+    }
+
+    .timestamp-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 7px;
+      background: var(--ios-red-soft);
+      color: var(--ios-red);
+      font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      font-weight: 700;
+      vertical-align: baseline;
+    }
+
+    /* Separated General Info Card */
+    .info-card {
+      display: none;
+      padding: 18px 20px;
+    }
+
+    .info-card.is-visible {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      animation: cardSlideIn 0.6s var(--spring) both;
+    }
+
+    .info-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--divider);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .info-text {
+      margin: 0;
+      font-size: 0.9rem;
+      line-height: 1.56;
+      color: var(--text-secondary);
+      letter-spacing: -0.008em;
+    }
+
+    /* Compact Mobile Optimization */
+    @media (max-width: 420px) {
+      body {
+        padding:
+          max(12px, env(safe-area-inset-top))
+          10px
+          max(24px, env(safe-area-inset-bottom))
+          10px;
+      }
+
+      .hero-card {
+        padding: 20px 16px 18px;
+        gap: 14px;
+      }
+
+      .app-glyph {
+        width: 44px;
+        height: 44px;
+        border-radius: 13px;
+      }
+
+      .hero-description-box {
+        padding: 14px;
+        font-size: 0.89rem;
+      }
+
+      .process-card {
+        padding: 16px 13px 15px;
+      }
+
+      .step-item {
+        padding: 11px 12px;
+        gap: 11px;
+      }
+
+      .step-item + .step-item::before {
+        left: 48px;
+        right: 12px;
+      }
+
+      .step-label {
+        font-size: 0.875rem;
+      }
+
+      .step-badge {
+        font-size: 0.68rem;
+        padding: 2px 7px;
+      }
+
+      .result-card,
+      .info-card {
+        padding: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .step-item[data-state="active"] .step-spinner {
+        animation-duration: 1.2s !important;
+        animation-iteration-count: infinite !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <main class="shell" id="shell">
+    <!-- Live Dynamic Status Pill -->
+    <div class="status-pill-wrap">
+      <div class="status-pill" id="statusPill" data-mode="idle" role="status" aria-live="polite">
+        <span class="pill-dot" aria-hidden="true"></span>
+        <span class="pill-text" id="pillText">Server 2 (3) • Nedostupný</span>
+      </div>
+    </div>
+
+    <!-- Primary Unavailable Card -->
+    <section class="glass-card hero-card" aria-labelledby="mainHeading">
+      <div class="hero-top">
+        <div class="app-glyph" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 9v4"></path>
+            <path d="M12 17h.01"></path>
+            <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="hero-heading" id="mainHeading">Ups… Tato služba je momentálně nedostupná</h1>
+          <span class="service-tag">Instalatér Tatínek NTS</span>
+        </div>
+      </div>
+
+      <div class="hero-divider" aria-hidden="true"></div>
+
+      <div class="hero-description-box">
+        <p>Omlouváme se, ale vypadá to, že tato služba (Instalatér Tatínek NTS) je momentálně nedostupná. Zkuste ji načíst znovu tlačítkem níže, při menších chybách to zpravidla pomůže - tlačítko naleznete níže. Při prvním pokusu o načtení došlo k chybě - chyba serveru 2 (3).</p>
+      </div>
+
+      <div class="action-panel">
+        <p class="action-hint">
+          <span class="action-hint-dot" aria-hidden="true"></span>
+          <span>Vyzkoušejte nejprve tohle, zpravidla to pomůže:</span>
+        </p>
+        <button type="button" class="ios-btn" id="reloadBtn">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          <span id="reloadBtnLabel">Načíst znovu</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Diagnostic Sequence Card -->
+    <section class="glass-card process-card" id="processCard" aria-live="polite" aria-label="Průběh načítání služby">
+      <div class="slow-notice">
+        <svg class="slow-notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polyline points="12 6 12 12 16 14"></polyline>
+        </svg>
+        <span>Vydržte chvíli, komunikace se serverem 2 (3) je pomalejší než je obvyklé.</span>
+      </div>
+
+      <div>
+        <div class="progress-meta">
+          <span id="progressLabel">Probíhá připojování…</span>
+          <span id="progressCount">0 / 15</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <ol class="steps-list" id="stepsList"></ol>
+    </section>
+
+    <!-- Final Messages Group -->
+    <div class="final-messages" id="finalMessages">
+      <!-- Session Rejected Card -->
+      <section class="glass-card result-card" id="resultCard" role="alert" aria-live="assertive">
+        <div class="result-header">
+          <span class="result-icon-badge" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="15" y1="9" x2="9" y2="15"></line>
+              <line x1="9" y1="9" x2="15" y2="15"></line>
+            </svg>
+          </span>
+          <span>Relace zamítnuta</span>
+        </div>
+        <p class="result-message" id="resultMessage"></p>
+      </section>
+
+      <!-- Separated General Info Card -->
+      <section class="glass-card info-card" id="infoCard" aria-label="Obecné informace">
+        <div class="info-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </div>
+        <p class="info-text">(Obecné informace) Omlouváme se za komplikace. Zkuste to prosím znovu později. Chyba je na naší straně, a proto se ji budeme snažit vyřešit co nejdříve.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const STEPS = [
+        { label: "Vytvoření požadavku", duration: 1000, outcome: "done" },
+        { label: "Odeslání síťového packetu", duration: 1000, outcome: "done" },
+        { label: "Zpracování na hlavním serveru", duration: 1000, outcome: "done" },
+        { label: "Ověřování uživatele", duration: 1000, outcome: "done" },
+        { label: "Přihlašování", duration: 1000, outcome: "done" },
+        { label: "Výměna kryptografických klíčů", duration: 1000, outcome: "done" },
+        { label: "Výpočet kontrolních součtů", duration: 1000, outcome: "done" },
+        { label: "Dokončuje se ověření uživatele", duration: 1000, outcome: "done" },
+        { label: "Předáno řadiči RAID", duration: 1000, outcome: "done" },
+        { label: "Zařazeno: Server 2 (3)", duration: 1000, outcome: "done" },
+        { label: "Požadavek předán", duration: 5000, outcome: "done" },
+        { label: "Ověření službou wuauservices", duration: 5000, outcome: "done" },
+        { label: "Uživatel ověřen, odemykání přístupu", duration: 5000, outcome: "done" },
+        { label: "Načítaní uživatelské konfigurace", duration: 5000, outcome: "done" },
+        { label: "Volání vzdálených procedur", duration: 5000, outcome: "error" }
+      ];
+
+      const shell = document.getElementById("shell");
+      const reloadBtn = document.getElementById("reloadBtn");
+      const reloadBtnLabel = document.getElementById("reloadBtnLabel");
+      const statusPill = document.getElementById("statusPill");
+      const pillText = document.getElementById("pillText");
+      const processCard = document.getElementById("processCard");
+      const stepsList = document.getElementById("stepsList");
+      const progressFill = document.getElementById("progressFill");
+      const progressLabel = document.getElementById("progressLabel");
+      const progressCount = document.getElementById("progressCount");
+      const finalMessages = document.getElementById("finalMessages");
+      const resultCard = document.getElementById("resultCard");
+      const resultMessage = document.getElementById("resultMessage");
+      const infoCard = document.getElementById("infoCard");
+
+      let isRunning = false;
+      let activeRunId = 0;
+      let currentActiveStepNode = null;
+      let scrollRafId = null;
+      let collapseTimerId = null;
+      let resizeTimerId = null;
+
+      function formatCurrentTime(date) {
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+        const seconds = String(date.getSeconds()).padStart(2, "0");
+        return `${hours}:${minutes}:${seconds}`;
+      }
+
+      function wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      function nextFrame() {
+        return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+      }
+
+      function cancelActiveScroll() {
+        if (scrollRafId !== null) {
+          cancelAnimationFrame(scrollRafId);
+          scrollRafId = null;
+        }
+      }
+
+      /* Pure layout coordinates (unaffected by CSS entrance/shake transforms) */
+      function getLayoutBox(el) {
+        let top = 0;
+        let current = el;
+        while (current) {
+          top += current.offsetTop;
+          if (current !== el) {
+            top += current.clientTop || 0;
+          }
+          current = current.offsetParent;
+        }
+        const height = el.offsetHeight;
+        return {
+          top,
+          height,
+          bottom: top + height,
+          center: top + height / 2
+        };
+      }
+
+      /* Visual viewport metrics accounting for the sticky top status pill */
+      function getUsableViewport() {
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        const pillRect = statusPill.getBoundingClientRect();
+        const topOffset = Math.max(0, pillRect.bottom) + 12;
+        const usableHeight = Math.max(120, vh - topOffset);
+        return {
+          vh,
+          topOffset,
+          usableHeight,
+          centerY: topOffset + usableHeight / 2
+        };
+      }
+
+      function smoothScrollTo(targetY, duration = 480) {
+        cancelActiveScroll();
+
+        const startY = window.scrollY;
+        const clampedTarget = Math.max(0, targetY);
+        const distance = clampedTarget - startY;
+
+        if (Math.abs(distance) < 1) {
+          window.scrollTo(0, clampedTarget);
+          return;
+        }
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          window.scrollTo(0, clampedTarget);
+          return;
+        }
+
+        const startTime = performance.now();
+
+        function easeOutQuart(t) {
+          return 1 - Math.pow(1 - t, 4);
+        }
+
+        function animate(now) {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const currentY = startY + distance * easeOutQuart(progress);
+          window.scrollTo(0, currentY);
+
+          if (progress < 1) {
+            scrollRafId = requestAnimationFrame(animate);
+          } else {
+            scrollRafId = null;
+          }
+        }
+
+        scrollRafId = requestAnimationFrame(animate);
+      }
+
+      function scrollStepToCenter(el, duration = 480) {
+        if (!el) return;
+        const { vh, centerY } = getUsableViewport();
+        const box = getLayoutBox(el);
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+        const targetY = Math.min(Math.max(0, box.center - centerY), maxScroll);
+        smoothScrollTo(targetY, duration);
+      }
+
+      function scrollToFinalMessages() {
+        const { vh, topOffset, usableHeight, centerY } = getUsableViewport();
+        const box = getLayoutBox(finalMessages);
+        const extraPadding = parseFloat(getComputedStyle(shell).paddingBottom) || 0;
+        const finalDocHeight = Math.max(0, document.documentElement.scrollHeight - extraPadding);
+        const finalMaxScroll = Math.max(0, finalDocHeight - vh);
+
+        let idealY;
+        if (box.height <= usableHeight - 24) {
+          idealY = box.center - centerY;
+        } else {
+          idealY = box.top - topOffset;
+        }
+
+        const targetY = Math.min(Math.max(0, idealY), finalMaxScroll);
+
+        shell.classList.remove("has-scroll-room");
+        shell.classList.add("is-collapsing-room");
+
+        smoothScrollTo(targetY, 680);
+
+        clearTimeout(collapseTimerId);
+        collapseTimerId = setTimeout(() => {
+          shell.classList.remove("is-collapsing-room");
+          collapseTimerId = null;
+        }, 700);
+      }
+
+      /* Allow manual scroll gesture without fighting the user; next step auto-centers again */
+      window.addEventListener("wheel", cancelActiveScroll, { passive: true });
+      window.addEventListener("touchmove", cancelActiveScroll, { passive: true });
+
+      /* Keep current active step centered if the screen rotates or resizes */
+      window.addEventListener("resize", () => {
+        if (!isRunning || !currentActiveStepNode || scrollRafId !== null) return;
+        clearTimeout(resizeTimerId);
+        resizeTimerId = setTimeout(() => {
+          if (isRunning && currentActiveStepNode && scrollRafId === null) {
+            scrollStepToCenter(currentActiveStepNode, 320);
+          }
+        }, 160);
+      });
+
+      function createStepElement(step) {
+        const li = document.createElement("li");
+        li.className = "step-item";
+        li.dataset.state = "pending";
+
+        li.innerHTML = `
+          <span class="step-circle" aria-hidden="true">
+            <span class="step-spinner"></span>
+            <svg class="step-svg icon-check" viewBox="0 0 16 16">
+              <path d="M3.2 8.4L6.5 11.7L12.8 4.8" />
+            </svg>
+            <svg class="step-svg icon-cross" viewBox="0 0 16 16">
+              <path d="M4.2 4.2L11.8 11.8" />
+              <path d="M11.8 4.2L4.2 11.8" />
+            </svg>
+          </span>
+          <span class="step-label"></span>
+          <span class="step-badge">Čeká</span>
+        `;
+
+        li.querySelector(".step-label").textContent = step.label;
+        return li;
+      }
+
+      function setStepState(li, state) {
+        li.dataset.state = state;
+        const badge = li.querySelector(".step-badge");
+        if (state === "pending") badge.textContent = "Čeká";
+        if (state === "active") badge.textContent = "Probíhá";
+        if (state === "done") badge.textContent = "OK";
+        if (state === "error") badge.textContent = "Chyba";
+      }
+
+      function buildRejectionText(timeString) {
+        resultMessage.textContent = "";
+
+        const beforeTime =
+          "Relace zamítnuta: Server 2 (3) neprovedl požadovanou operaci Volání vzdálených procedur v požadovaném čase. Čas slotu vypršel. Požadavek žádosti byl zamítnut, jelikož certifikát přihlášení byl službou wuauservices výslovně zrušen v čase ";
+        const afterTime =
+          ". Maximální povolený čas: 12.8 s | Poslední čas ze systému: 25.4 s | Výplň proudu čtení - selhalo přeskakování streamu";
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "timestamp-pill";
+        timeSpan.textContent = timeString;
+
+        resultMessage.append(
+          document.createTextNode(beforeTime),
+          timeSpan,
+          document.createTextNode(afterTime)
+        );
+      }
+
+      async function runReconnectSequence() {
+        if (isRunning) return;
+        isRunning = true;
+        const runId = ++activeRunId;
+        currentActiveStepNode = null;
+
+        clearTimeout(collapseTimerId);
+        collapseTimerId = null;
+        cancelActiveScroll();
+
+        // Reset UI state and provide temporary bottom scroll room
+        document.body.classList.remove("state-error");
+        document.body.classList.add("state-loading");
+
+        shell.classList.remove("is-collapsing-room");
+        shell.classList.add("has-scroll-room");
+
+        reloadBtn.disabled = true;
+        reloadBtn.classList.add("is-loading");
+        reloadBtnLabel.textContent = "Probíhá načítání…";
+
+        statusPill.dataset.mode = "loading";
+        pillText.textContent = "Server 2 (3) • Připojování…";
+
+        finalMessages.classList.remove("is-visible");
+        resultCard.classList.remove("is-visible");
+        infoCard.classList.remove("is-visible");
+
+        stepsList.innerHTML = "";
+        const stepNodes = STEPS.map((step) => {
+          const node = createStepElement(step);
+          stepsList.appendChild(node);
+          return node;
+        });
+
+        progressFill.classList.remove("is-error");
+        progressFill.style.width = "0%";
+        progressLabel.textContent = "Probíhá připojování…";
+        progressCount.textContent = `0 / ${STEPS.length}`;
+
+        processCard.classList.add("is-visible");
+
+        // Wait one frame so layout and bottom scroll room are measured accurately
+        await nextFrame();
+        if (runId !== activeRunId) return;
+
+        // Execute steps sequentially while centering each active step
+        for (let i = 0; i < STEPS.length; i++) {
+          if (runId !== activeRunId) return;
+
+          const step = STEPS[i];
+          const node = stepNodes[i];
+          currentActiveStepNode = node;
+
+          setStepState(node, "active");
+          pillText.textContent = `Server 2 (3) • Krok ${i + 1} z ${STEPS.length}`;
+          progressLabel.textContent = step.label;
+
+          scrollStepToCenter(node, i === 0 ? 580 : 460);
+
+          await wait(step.duration);
+          if (runId !== activeRunId) return;
+
+          setStepState(node, step.outcome);
+          const pct = Math.round(((i + 1) / STEPS.length) * 100);
+          progressFill.style.width = `${pct}%`;
+          progressCount.textContent = `${i + 1} / ${STEPS.length}`;
+        }
+
+        currentActiveStepNode = null;
+
+        // Final rejection state
+        const rejectionTime = formatCurrentTime(new Date());
+        buildRejectionText(rejectionTime);
+
+        document.body.classList.remove("state-loading");
+        document.body.classList.add("state-error");
+
+        progressFill.classList.add("is-error");
+        progressLabel.textContent = "Připojení selhalo";
+
+        statusPill.dataset.mode = "error";
+        pillText.textContent = `Relace zamítnuta • ${rejectionTime}`;
+
+        finalMessages.classList.add("is-visible");
+        resultCard.classList.add("is-visible");
+
+        await wait(240);
+        if (runId !== activeRunId) return;
+
+        infoCard.classList.add("is-visible");
+
+        // Wait one frame so both final cards have real rendered height, then glide to them
+        await nextFrame();
+        if (runId !== activeRunId) return;
+
+        scrollToFinalMessages();
+
+        // Re-enable button so the user can retry again if desired
+        reloadBtn.disabled = false;
+        reloadBtn.classList.remove("is-loading");
+        reloadBtnLabel.textContent = "Načíst znovu";
+        isRunning = false;
+      }
+
+      reloadBtn.addEventListener("click", runReconnectSequence);
+    })();
+  </script>
+</body>
+</html>
